@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smart Hospital Resource Management</title>
+<meta name="claude:search" content="A low-cost dashboard and daily checklist prototype for hospital staff to record waste, water, energy, medicines, equipment, food and paper use. It flags avoidable losses, tracks assigned actions and compares monthly averages. Built for the Green2Growth SDG 8.4 resource efficiency project; similar to a facilities monitoring tracker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f8f7;--card:#fff;--ink:#14231c;--mut:#5b6b63;--line:#dce5e0;--pri:#1b7f5c;--priink:#fff;--warn:#c2410c;--warnbg:#fff1e8;--ok:#15803d;--okbg:#e8f6ec;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1714;--card:#18231e;--ink:#e8f1ec;--mut:#9fb3a9;--line:#2a3a33;--pri:#3fc596;--priink:#06221a;--warn:#fb9a5b;--warnbg:#33200f;--ok:#5fd48a;--okbg:#10301e}}
+:root[data-theme="dark"]{--bg:#0f1714;--card:#18231e;--ink:#e8f1ec;--mut:#9fb3a9;--line:#2a3a33;--pri:#3fc596;--priink:#06221a;--warn:#fb9a5b;--warnbg:#33200f;--ok:#5fd48a;--okbg:#10301e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:18px 0 8px}
+.sub{color:var(--mut);font-size:13px;margin:2px 0 12px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:6px 0;z-index:5}
+.tabs button{flex:1;white-space:nowrap;padding:9px 12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.tabs button.on{background:var(--pri);color:var(--priink);border-color:var(--pri)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.card .t{font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.big{font-size:26px;font-weight:700;margin:4px 0 0}.big small{font-size:12px;color:var(--mut);font-weight:500}
+.chip{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--okbg);color:var(--ok);font-weight:600}
+.chip.w{background:var(--warnbg);color:var(--warn)}.chip.n{background:var(--line);color:var(--mut)}
+.btn{padding:9px 14px;border-radius:10px;border:1px solid var(--pri);background:var(--pri);color:var(--priink);font:inherit;font-weight:600;cursor:pointer}
+.btn.g{background:transparent;color:var(--pri)}.btn.s{padding:5px 10px;font-size:13px}
+input,select{font:inherit;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+label{font-size:13px;color:var(--mut);display:block;margin-bottom:3px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 140px}
+.chk{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:14px}.chk input{width:20px;height:20px;flex:none}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--pri)}
+.note{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px;color:var(--mut);font-size:13px;margin:10px 0}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.act{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.hide{display:none}svg{display:block;width:100%;height:36px;margin-top:6px}
+</style>
+</head>
+<body>
+<h1>🌿 Smart Hospital Resource Management</h1>
+<div class="sub">Green2Growth · SDG 8.4 Resource Efficiency · Prototype</div>
+<div class="tabs" id="tabs"></div>
+<main id="main"></main>
+
+<script>
+var AREAS=[
+{k:"waste",n:"Waste",i:"🗑",u:"kg/day",lbl:"Total waste (kg)",c:["Waste segregated into correct bins","Waste weighed by category"]},
+{k:"water",n:"Water",i:"💧",u:"L/day",lbl:"Water used (litres)",c:["Taps, pipes and cisterns checked for leaks","Efficient cleaning methods used"]},
+{k:"energy",n:"Energy",i:"⚡",u:"kWh/day",lbl:"Electricity (kWh)",c:["Unused lights and equipment switched off (where safe)","AC and lighting settings reviewed"]},
+{k:"meds",n:"Medicines",i:"💊",u:"units expired",lbl:"Expired medicine units found",c:["Expiry dates checked","FEFO stock rotation followed"]},
+{k:"equip",n:"Equipment",i:"🏥",u:"idle hrs/day",lbl:"Equipment idle hours",c:["Equipment use scheduled","Preventive maintenance log updated"]},
+{k:"food",n:"Food",i:"🍽",u:"kg leftover",lbl:"Food leftovers (kg)",c:["Meals planned against patient census","Portions right-sized"]},
+{k:"paper",n:"Paper",i:"📄",u:"sheets/day",lbl:"Paper used (sheets)",c:["Digital forms used where possible","Printed only when needed"]}];
+var S={logs:{},actions:[],tab:"dash"};
+var KEY="shrm-proto-v1";
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.logs)S.logs=p.logs;if(p&&p.actions)S.actions=p.actions}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({logs:S.logs,actions:S.actions}))}catch(e){}}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function dates(){return Object.keys(S.logs).sort()}
+function series(k){return dates().filter(function(d){return S.logs[d].v&&S.logs[d].v[k]!==undefined&&S.logs[d].v[k]!==""}).map(function(d){return{d:d,v:+S.logs[d].v[k]}})}
+function avg(a){return a.length?a.reduce(function(x,y){return x+y},0)/a.length:0}
+function fmt(n){return n>=100?Math.round(n):Math.round(n*10)/10}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+var TABS=[["dash","Dashboard"],["rec","Record"],["act","Actions"],["cmp","Compare"]];
+function tabs(){document.getElementById("tabs").innerHTML=TABS.map(function(t){return '<button class="'+(S.tab===t[0]?"on":"")+'" data-t="'+t[0]+'">'+t[1]+'</button>'}).join("")}
+document.getElementById("tabs").addEventListener("click",function(e){var t=e.target.getAttribute("data-t");if(t){S.tab=t;render()}});
+function spark(a){if(a.length<2)return "";var w=200,h=36,mx=Math.max.apply(null,a.map(function(x){return x.v})),mn=Math.min.apply(null,a.map(function(x){return x.v})),r=mx-mn||1;
+var pts=a.map(function(x,i){return(i/(a.length-1)*w).toFixed(1)+","+(h-3-(x.v-mn)/r*(h-6)).toFixed(1)}).join(" ");
+return '<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><polyline points="'+pts+'" fill="none" stroke="var(--pri)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'}
+function status(k){var s=series(k);if(s.length<2)return null;var base=avg(s.slice(0,Math.min(7,s.length-1)).map(function(x){return x.v}));var last=s[s.length-1].v;
+if(base===0)return{base:base,last:last,pct:0,flag:last>0};var pct=(last-base)/base*100;return{base:base,last:last,pct:pct,flag:pct>10}}
+function dash(){var t=today(),done=0,tot=0;AREAS.forEach(function(a){a.c.forEach(function(_,i){tot++;if(S.logs[t]&&S.logs[t].c&&S.logs[t].c[a.k+i])done++})});
+var pc=tot?Math.round(done/tot*100):0,h='<div class="card"><div class="t"><span>Today’s checklist</span><b>'+pc+'%</b></div><div class="bar"><i style="width:'+pc+'%"></i></div></div>';
+if(!dates().length)h+='<div class="note">No measurements yet. Record real readings in the Record tab (the deck requires values to come from actual hospital measurements), or load clearly labelled demo data to explore how the dashboard works.<br><br><button class="btn s" id="demo">Load demo data</button></div>';
+h+='<h2>Seven resource areas</h2><div class="grid">';
+AREAS.forEach(function(a){var s=series(a.k),st=status(a.k),last=s.length?s[s.length-1].v:null;
+var chip=st?(st.flag?'<span class="chip w">▲ '+Math.round(st.pct)+'% vs baseline</span>':'<span class="chip">'+(st.pct<=0?'▼ ':'▲ ')+Math.abs(Math.round(st.pct))+'% vs baseline</span>'):'<span class="chip n">'+(s.length?'need 2+ days':'no data')+'</span>';
+h+='<div class="card"><div class="t"><span>'+a.i+' '+a.n+'</span>'+chip+'</div><div class="big">'+(last===null?"–":fmt(last))+' <small>'+a.u+'</small></div>'+spark(s)+
+(st&&st.flag?'<div style="margin-top:8px"><button class="btn g s" data-flag="'+a.k+'">Avoidable loss flagged → add action</button></div>':'')+'</div>'});
+return h+'</div><div class="note">Flag rule: latest reading more than 10% above the baseline (average of the first up to 7 days). Principle: Monitor → improve → sustain.</div>'}
+function rec(){var t=S.recDate||today(),L=S.logs[t]||{v:{},c:{}};
+var h='<div class="row"><div><label>Date</label><input type="date" id="rd" value="'+t+'"></div></div>';
+AREAS.forEach(function(a){h+='<div class="card" style="margin-top:10px"><div class="t">'+a.i+' '+a.n+'</div><label style="margin-top:8px">'+a.lbl+'</label><input type="number" inputmode="decimal" min="0" step="any" data-v="'+a.k+'" value="'+(L.v&&L.v[a.k]!==undefined?L.v[a.k]:"")+'">';
+a.c.forEach(function(c,i){h+='<label class="chk"><input type="checkbox" data-c="'+a.k+i+'"'+(L.c&&L.c[a.k+i]?" checked":"")+'><span style="color:var(--ink)">'+c+'</span></label>'});h+='</div>'});
+return h+'<p><button class="btn" id="sv">Save day</button> <span id="msg" class="sub"></span></p>'}
+function actv(){var h='<div class="card"><div class="row"><div><label>Area</label><select id="aa">'+AREAS.map(function(a){return'<option value="'+a.k+'">'+a.i+' '+a.n+'</option>'}).join("")+'</select></div><div><label>Owner / team</label><input id="ao" placeholder="e.g. Housekeeping"></div></div><div style="margin-top:8px"><label>Action</label><input id="at" placeholder="e.g. Fix leaking tap in Ward 3"></div><p style="margin:10px 0 0"><button class="btn" id="aadd">Add action</button></p></div><h2>Tracked actions</h2>';
+if(!S.actions.length)h+='<div class="note">No actions yet. Add one, or use the flag button on a dashboard card.</div>';
+var nx={todo:"doing",doing:"done",done:"todo"},lb={todo:"To do",doing:"In progress",done:"Done"};
+S.actions.forEach(function(x){var a=AREAS.filter(function(z){return z.k===x.a})[0];h+='<div class="act"><div><b>'+a.i+' '+esc(x.t)+'</b><div class="sub" style="margin:0">'+a.n+(x.o?' · '+esc(x.o):'')+'</div></div><div style="display:flex;gap:6px"><button class="btn g s" data-st="'+x.id+'">'+lb[x.s]+'</button><button class="btn g s" data-del="'+x.id+'" aria-label="Delete">✕</button></div></div>'});
+return h}
+function cmp(){var months={};dates().forEach(function(d){months[d.slice(0,7)]=1});var ms=Object.keys(months).sort();
+if(!ms.length)return'<div class="note">Record at least a few days of data to compare monthly averages.</div>';
+var h='<div class="tbl"><table><tr><th>Area</th>'+ms.map(function(m){return'<th>'+m+'</th>'}).join("")+(ms.length>1?'<th>Change</th>':'')+'</tr>';
+AREAS.forEach(function(a){var s=series(a.k),av=ms.map(function(m){var x=s.filter(function(r){return r.d.slice(0,7)===m});return x.length?avg(x.map(function(r){return r.v})):null});
+h+='<tr><td>'+a.i+' '+a.n+' <span class="sub">'+a.u+'</span></td>'+av.map(function(v){return'<td>'+(v===null?"–":fmt(v))+'</td>'}).join("");
+if(ms.length>1){var f=av[av.length-2],l=av[av.length-1],c="–";if(f&&l!==null){var p=(l-f)/f*100;c=(p<=0?"▼ ":"▲ ")+Math.abs(Math.round(p))+"%"}h+='<td>'+c+'</td>'}h+='</tr>'});
+return h+'</table></div><div class="note">Monthly average of recorded readings. Lower is better in every area. The last column compares the latest month with the one before.</div><p><button class="btn g s" id="clr">Clear all data</button></p>'}
+function render(){tabs();var m=document.getElementById("main");m.innerHTML=S.tab==="dash"?dash():S.tab==="rec"?rec():S.tab==="act"?actv():cmp()}
+document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
+if(b.id==="demo"){var d=new Date();d.setDate(d.getDate()-34);var seed=7;function rnd(){seed=(seed*9301+49297)%233280;return seed/233280}
+var base={waste:120,water:45000,energy:900,meds:6,equip:30,food:25,paper:2500};
+for(var i=0;i<35;i++){var k=new Date(d);k.setDate(d.getDate()+i);var ds=k.getFullYear()+"-"+String(k.getMonth()+1).padStart(2,"0")+"-"+String(k.getDate()).padStart(2,"0"),f=i>20?0.85:1;S.logs[ds]={v:{},c:{}};
+AREAS.forEach(function(a){S.logs[ds].v[a.k]=Math.round(base[a.k]*f*(0.92+rnd()*0.16)*10)/10})}
+S.logs[today()].v.water=Math.round(base.water*1.3);save();render()}
+else if(b.id==="sv"){var t=document.getElementById("rd").value||today();var L={v:{},c:{}};
+document.querySelectorAll("[data-v]").forEach(function(i){if(i.value!=="")L.v[i.getAttribute("data-v")]=+i.value});
+document.querySelectorAll("[data-c]").forEach(function(i){if(i.checked)L.c[i.getAttribute("data-c")]=1});
+S.logs[t]=L;S.recDate=t;save();document.getElementById("msg").textContent="Saved ✓"}
+else if(b.id==="aadd"){var tx=document.getElementById("at").value.trim();if(!tx)return;S.actions.unshift({id:Date.now(),a:document.getElementById("aa").value,t:tx,o:document.getElementById("ao").value.trim(),s:"todo"});save();render()}
+else if(b.hasAttribute("data-flag")){var k=b.getAttribute("data-flag"),a=AREAS.filter(function(z){return z.k===k})[0];S.actions.unshift({id:Date.now(),a:k,t:"Investigate rise in "+a.n.toLowerCase()+" use",o:"",s:"todo"});save();S.tab="act";render()}
+else if(b.hasAttribute("data-st")){var id=+b.getAttribute("data-st");S.actions.forEach(function(x){if(x.id===id)x.s={todo:"doing",doing:"done",done:"todo"}[x.s]});save();render()}
+else if(b.hasAttribute("data-del")){var id2=+b.getAttribute("data-del");S.actions=S.actions.filter(function(x){return x.id!==id2});save();render()}
+else if(b.id==="clr"){if(b.getAttribute("data-sure")){S.logs={};S.actions=[];save();render()}else{b.setAttribute("data-sure","1");b.textContent="Tap again to confirm"}}});
+document.addEventListener("change",function(e){if(e.target.id==="rd"){S.recDate=e.target.value;render()}});
+render();
+</script>
+</body>
+</html>
